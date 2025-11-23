@@ -43,6 +43,7 @@ import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
+import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -219,6 +220,12 @@ public class HashMapApp implements Application {
     //Called by **single** frontend thread
     @Override
     public void executeOperation(byte[] opData, boolean local, long instId) {
+        executeOperation(opData, local, instId, new byte[0]);
+    }
+    
+    //Called by **single** frontend thread
+    @Override
+    public void executeOperation(byte[] opData, boolean local, long instId, byte[] args) {
         HashMapOp op;
         try {
             op = HashMapOp.fromByteArray(opData);
@@ -233,15 +240,16 @@ public class HashMapApp implements Application {
             store.put(op.getRequestKey(), op.getRequestValue());
             nWrites++;
             if (local) {
-                opInfo.getRight().writeAndFlush(new ResponseMessage(opInfo.getLeft(), new byte[0]));
+                opInfo.getRight().writeAndFlush(new ResponseMessage(opInfo.getLeft(), ByteBuffer.allocate(Long.BYTES+args.length).putLong(instId).put(args).array()));
                 if(logger.isDebugEnabled()) logger.debug("Responding");
 
             }
         } else { //READ
             if (local) {
                 nReads++;
+                byte[] out = store.getOrDefault(op.getRequestKey(), new byte[0]);
                 opInfo.getRight().writeAndFlush(
-                        new ResponseMessage(opInfo.getLeft(), store.getOrDefault(op.getRequestKey(), new byte[0])));
+                        new ResponseMessage(opInfo.getLeft(), ByteBuffer.allocate(Long.BYTES+out.length+args.length).putLong(instId).put(out).put(args).array()));
                 if(logger.isDebugEnabled()) logger.debug("Responding");
             } //If remote read, nothing to do
         }

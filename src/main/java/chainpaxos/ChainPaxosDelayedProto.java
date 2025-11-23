@@ -628,7 +628,8 @@ public class ChainPaxosDelayedProto extends GenericProtocol {
         //For everyone
         for (int i = highestAcknowledgedInstance + 1; i <= instanceN; i++) {
             InstanceState ins = instances.remove(i);
-            ins.getAttachedReads().forEach((k, v) -> sendReply(new ExecuteReadReply(v, ins.iN), k));
+            // Return highestDecidedInstance as hint
+            ins.getAttachedReads().forEach((k, v) -> sendReply(new ExecuteReadReply(v, highestDecidedInstance), k));
 
             assert ins.isDecided();
             highestAcknowledgedInstance++;
@@ -754,7 +755,7 @@ public class ChainPaxosDelayedProto extends GenericProtocol {
         logger.debug("Decided: " + instance.iN + " - " + instance.acceptedValue);
         if (instance.acceptedValue.type == PaxosValue.Type.APP_BATCH) {
             if (state == State.ACTIVE)
-                triggerNotification(new ExecuteBatchNotification(((AppOpBatch) instance.acceptedValue).getBatch()));
+                triggerNotification(new ExecuteBatchNotification(((AppOpBatch) instance.acceptedValue).getBatch(), instance.iN));
             else
                 bufferedOps.add((AppOpBatch) instance.acceptedValue);
         } else if (instance.acceptedValue.type == PaxosValue.Type.MEMBERSHIP) {

@@ -162,9 +162,9 @@ public class EPaxosFront extends FrontendProto {
                 logger.error("Expected " + not.getBatch().getBatchId() + ". Got " + null);
                 throw new AssertionError("Expected " + not.getBatch().getBatchId() + ". Got " + null);
             }
-            not.getBatch().getOps().forEach(op -> app.executeOperation(op, true, not.getInstId()));
+            not.getBatch().getOps().forEach(op -> app.executeOperation(op, true, not.getInstId(), not.getArgs()));
         }else {
-            not.getBatch().getOps().forEach(op -> app.executeOperation(op, false, not.getInstId()));
+            not.getBatch().getOps().forEach(op -> app.executeOperation(op, false, not.getInstId(), not.getArgs()));
         }
     }
 

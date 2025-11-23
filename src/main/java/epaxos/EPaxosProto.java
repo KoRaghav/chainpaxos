@@ -23,6 +23,7 @@ import pt.unl.fct.di.novasys.network.data.Host;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -411,11 +412,20 @@ public class EPaxosProto extends GenericProtocol {
         return true;
     }
 
+    private byte hostTobyte(Host h) {
+        byte[] addr = h.getAddress().getAddress();
+        return addr[addr.length-1];
+    }
+
     private void execute(Instance instance) {
         instance.markExecuted();
+        Map<Host, Integer> deps = instance.getDeps();
+        ByteBuffer buffer = ByteBuffer.allocate(1 + Integer.BYTES + deps.size() * (1+Integer.BYTES));
+        buffer.put(hostTobyte(instance.getReplica())).putInt(instance.getiN());
+        deps.forEach((k, v) -> buffer.put(hostTobyte(k)).putInt(v));
         logger.debug("Executed: " + instance.getReplica() + ":" + instance.getiN() + " - " + instance.getValue());
         if (instance.getValue().type == PaxosValue.Type.APP_BATCH)
-            triggerNotification(new ExecuteBatchNotification(((AppOpBatch) instance.getValue()).getBatch()));
+            triggerNotification(new ExecuteBatchNotification(((AppOpBatch) instance.getValue()).getBatch(), (long) instance.getSeqNumber(), buffer.array()));
         else
             throw new AssertionError("Trying to execute unknown paxos value: " + instance.getValue());
     }

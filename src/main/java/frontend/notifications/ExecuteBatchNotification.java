@@ -9,6 +9,7 @@ public class ExecuteBatchNotification extends ProtoNotification {
 
     private final OpBatch batch;
     private final long instId;
+    private final byte[] args;
 
     public ExecuteBatchNotification(OpBatch batch) {
         this(batch, -1);
@@ -18,6 +19,14 @@ public class ExecuteBatchNotification extends ProtoNotification {
         super(NOTIFICATION_ID);
         this.instId = instId;
         this.batch = batch;
+        this.args = new byte[0];
+    }
+    
+    public ExecuteBatchNotification(OpBatch batch, long instId, byte[] args) {
+        super(NOTIFICATION_ID);
+        this.instId = instId;
+        this.batch = batch;
+        this.args = args;
     }
 
     public OpBatch getBatch() {
@@ -26,5 +35,9 @@ public class ExecuteBatchNotification extends ProtoNotification {
 
     public long getInstId() {
         return instId;
+    }
+
+    public byte[] getArgs() {
+        return args;
     }
 }
